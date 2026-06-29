@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .database import engine, Base
 from .routers import router
-from fastapi.staticfiles import StaticFiles
+
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
@@ -25,7 +25,7 @@ app.add_middleware(
 
 # Include all routers from routers.py
 app.include_router(router)
-app.mount("/static", StaticFiles(directory="static"), name="static")
+
 
 @app.get("/")
 def root():
