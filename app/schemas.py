@@ -13,11 +13,18 @@ class UserRole(str, Enum):
     ADMIN = "admin"
     USER = "user"
 
+# ✅ ADD THIS - UserStatus enum
+class UserStatus(str, Enum):
+    PENDING = "pending"
+    ACTIVE = "active"
+    REJECTED = "rejected"
+
 # User schemas
 class UserBase(BaseModel):
     username: str = Field(..., min_length=3, max_length=50)
     email: EmailStr
-    role: UserRole = UserRole.USER  # ✅ Now UserRole is defined
+    role: UserRole = UserRole.USER
+    status: UserStatus = UserStatus.PENDING  # ✅ ADD THIS LINE
 
 class UserCreate(UserBase):
     password: str = Field(..., min_length=6)
@@ -49,7 +56,7 @@ class TransactionUpdate(BaseModel):
     type: Optional[TransactionType] = None
     category: Optional[str] = None
     amount: Optional[float] = Field(None, gt=0)
-    date: Optional[date] = None
+    date: Optional[str] = None
     description: Optional[str] = None
     payment_method: Optional[str] = None
 

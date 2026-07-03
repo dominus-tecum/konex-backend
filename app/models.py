@@ -13,6 +13,12 @@ class UserRole(str, enum.Enum):
     ADMIN = "admin"
     USER = "user"
 
+# ✅ ADD THIS - UserStatus enum
+class UserStatus(str, enum.Enum):
+    PENDING = "pending"
+    ACTIVE = "active"
+    REJECTED = "rejected"
+
 class Transaction(Base):
     __tablename__ = "transactions"
     
@@ -36,7 +42,8 @@ class User(Base):
     username = Column(String(50), unique=True, nullable=False)
     email = Column(String(100), unique=True, nullable=False)
     password_hash = Column(String(255), nullable=False)
-    role = Column(Enum(UserRole), default=UserRole.USER)  # ✅ Now UserRole is defined
+    role = Column(Enum(UserRole), default=UserRole.USER)
+    status = Column(Enum(UserStatus), default=UserStatus.PENDING)  # ✅ ADD THIS LINE
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     

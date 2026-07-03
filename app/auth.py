@@ -34,6 +34,9 @@ def authenticate_user(db: Session, username: str, password: str) -> Optional[Use
         return None
     if not verify_password(password, user.password_hash):
         return None
+    # ✅ CHECK IF USER IS ACTIVE
+    if user.status != "active":
+        return None
     return user
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:

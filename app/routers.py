@@ -205,6 +205,18 @@ def update_transaction(
     
     # Update fields
     update_data = transaction_data.model_dump(exclude_unset=True)
+    
+    # ✅ FIX: Convert date string to date object for SQLite
+    if "date" in update_data and update_data["date"] is not None:
+        from datetime import datetime
+        try:
+            update_data["date"] = datetime.strptime(update_data["date"], "%Y-%m-%d").date()
+        except ValueError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid date format. Use YYYY-MM-DD"
+            )
+    
     for field, value in update_data.items():
         setattr(transaction, field, value)
     
@@ -518,3 +530,71 @@ def admin_delete_all_transactions(
     db.query(Transaction).delete()
     db.commit()
     return {"message": "All transactions deleted"}    
+
+# app/routers.py - Add these endpoints
+
+# ============ ADMIN USER MANAGEMENT ============
+
+@router.get("/admin/users/pending", tags=["Admin"])
+def get_pending_users(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    """Get all pending users - Admin only"""
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    users = db.query(User).filter(User.status == "pending").all()
+    return users
+
+@router.put("/admin/users/{user_id}/approve", tags=["Admin"])
+def approve_user(
+    user_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    """Approve a user - Admin only"""
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    user.status = "active"
+    db.commit()
+    db.refresh(user)
+    
+    return {"message": f"User {user.username} approved successfully"}
+
+@router.put("/admin/users/{user_id}/reject", tags=["Admin"])
+def reject_user(
+    user_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    """Reject a user - Admin only"""
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    user.status = "rejected"
+    db.commit()
+    db.refresh(user)
+    
+    return {"message": f"User {user.username} rejected"}
+
+@router.get("/admin/users", tags=["Admin"])
+def get_all_users(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    """Get all users with their status - Admin only"""
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    users = db.query(User).all()
+    return users
