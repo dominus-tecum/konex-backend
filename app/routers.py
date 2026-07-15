@@ -111,13 +111,26 @@ def create_transaction(
             detail=f"Invalid category for {transaction_data.type.value}"
         )
     
+    # ✅ FIX: Convert date string to date object for SQLite if needed
+    from datetime import datetime
+    if isinstance(transaction_data.date, str):
+        try:
+            transaction_date = datetime.strptime(transaction_data.date, "%Y-%m-%d").date()
+        except ValueError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid date format. Use YYYY-MM-DD"
+            )
+    else:
+        transaction_date = transaction_data.date
+    
     # Create transaction
     new_transaction = Transaction(
         user_id=current_user.id,
         type=transaction_data.type,
         category=transaction_data.category,
         amount=transaction_data.amount,
-        date=transaction_data.date,
+        date=transaction_date,
         description=transaction_data.description,
         payment_method=transaction_data.payment_method
     )
@@ -127,6 +140,7 @@ def create_transaction(
     db.refresh(new_transaction)
     
     return new_transaction
+
 
 @router.get("/transactions/", response_model=list[TransactionResponse], tags=["Transactions"])
 def get_transactions(
@@ -224,6 +238,8 @@ def update_transaction(
     db.refresh(transaction)
     
     return transaction
+
+
 
 @router.delete("/transactions/{transaction_id}", tags=["Transactions"])
 def delete_transaction(
@@ -493,6 +509,18 @@ def admin_update_transaction(
         raise HTTPException(status_code=404, detail="Transaction not found")
     
     update_data = transaction_data.model_dump(exclude_unset=True)
+    
+    # ✅ FIX: Convert date string to date object for SQLite
+    if "date" in update_data and update_data["date"] is not None:
+        from datetime import datetime
+        try:
+            update_data["date"] = datetime.strptime(update_data["date"], "%Y-%m-%d").date()
+        except ValueError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid date format. Use YYYY-MM-DD"
+            )
+    
     for field, value in update_data.items():
         setattr(transaction, field, value)
     
